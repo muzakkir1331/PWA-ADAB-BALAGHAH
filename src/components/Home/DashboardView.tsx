@@ -8,20 +8,32 @@ import {
   Layers,
   ChevronRight,
   ScrollText,
+  Sparkles,
 } from 'lucide-react'
 import { ALL_MODULES, ALL_CHAPTERS, getChapterById } from '../../data'
-import type { UserProgress } from '../../hooks/useProgress'
+import type { LearningStyle, UserProgress } from '../../hooks/useProgress'
 
 interface DashboardViewProps {
   progress: UserProgress
   onSelectChapter: (chapterId: string) => void
   onOpenSearch: () => void
+  onSetLearningStyle: (style: LearningStyle) => void
+  onOpenLab: (lab: 'visual-lab' | 'audio-lab' | 'kinesthetic-lab') => void
 }
+
+const LEARNING_STYLES: { id: LearningStyle; label: string; desc: string }[] = [
+  { id: 'balanced', label: 'Seimbang', desc: 'Buka Nota Visual dahulu' },
+  { id: 'visual', label: 'Visual (V)', desc: 'Peta Minda & Sorotan Warna' },
+  { id: 'audio', label: 'Auditori (A)', desc: 'Buka Studio Audio dahulu' },
+  { id: 'kinesthetic', label: 'Kinestetik (K)', desc: 'Buka Kad Imbas dahulu' },
+]
 
 export function DashboardView({
   progress,
   onSelectChapter,
   onOpenSearch,
+  onSetLearningStyle,
+  onOpenLab,
 }: DashboardViewProps) {
   const [formFilter, setFormFilter] = useState<'all' | 4 | 5>('all')
 
@@ -53,20 +65,45 @@ export function DashboardView({
               Rujukan lengkap 26 bab (14 bab Ilmu Balaghah, 6 bab Tarikh al-Adab, dan 24 teks Nusus pilihan peperiksaan) disusun mengikut gaya pembelajaran Visual, Auditori, dan Kinestetik.
             </p>
 
-            {/* V-A-K Pillar Legend */}
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                <Eye className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-                Visual: Peta Minda, Formula &amp; Nusus Dwibahasa
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                <Headphones className="h-3.5 w-3.5 text-violet-700 dark:text-violet-400" aria-hidden="true" />
-                Auditori: Audio Arab &amp; Melayu Terbina
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                <Layers className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-                Kinestetik: Kad Imbas, Kuiz &amp; Uji Hafalan
-              </span>
+            {/* Learning Style Profile Selector */}
+            <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+                  <Sparkles className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                  Profil Gaya Pembelajaran Anda:
+                </span>
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                  Tab bab dibuka automatik ikut pilihan ini
+                </span>
+              </div>
+              <div
+                className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4"
+                role="radiogroup"
+                aria-label="Pilih Profil Gaya Pembelajaran"
+              >
+                {LEARNING_STYLES.map((style) => {
+                  const active = progress.learningStyle === style.id
+                  return (
+                    <button
+                      key={style.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => onSetLearningStyle(style.id)}
+                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-left transition ${
+                        active
+                          ? 'border-teal-600 bg-teal-700 text-white shadow-xs dark:border-teal-500'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--text-muted)]'
+                      }`}
+                    >
+                      <p className="text-xs font-extrabold">{style.label}</p>
+                      <p className={`text-[10px] ${active ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
+                        {style.desc}
+                      </p>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
 
@@ -108,6 +145,77 @@ export function DashboardView({
               Cari Istilah / Tokoh / Nusus Pantas
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* V-A-K Interactive Labs Strip */}
+      <section aria-label="Makmal Interaktif V-A-K" className="space-y-3">
+        <h2 className="text-sm font-bold tracking-wide text-[var(--text-muted)] uppercase">
+          Makmal Ulang Kaji Interaktif (Visual · Auditori · Kinestetik)
+        </h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => onOpenLab('visual-lab')}
+            className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition hover:border-teal-600"
+          >
+            <div>
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                <Eye className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 text-base font-extrabold text-[var(--text-primary)]">
+                Makmal Visual (V)
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Garis Masa 7 Zaman, Sorotan Warna Rukun Ayat, Perbandingan Pantas SPM &amp; Peta Geografi Sastera Arab.
+              </p>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-teal-700 group-hover:underline dark:text-teal-400">
+              Buka Makmal Visual <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenLab('audio-lab')}
+            className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition hover:border-violet-600"
+          >
+            <div>
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300">
+                <Headphones className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 text-base font-extrabold text-[var(--text-primary)]">
+                Studio Auditori (A)
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Podcast Ulang Kaji (Loop), Latihan Pengecaman Audio &amp; Perakam Hafalan Kendiri (2 Teks Wajib Hafal).
+              </p>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-violet-700 group-hover:underline dark:text-violet-400">
+              Buka Studio Auditori <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenLab('kinesthetic-lab')}
+            className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition hover:border-amber-600"
+          >
+            <div>
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                <Layers className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 text-base font-extrabold text-[var(--text-primary)]">
+                Arena Latihan (K)
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Seret &amp; Lepas Kategori, Susun Teks Hafalan, Klik Tepat Rukun Ayat &amp; Simulasi SPM Bermasa (10–15 min).
+              </p>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-amber-700 group-hover:underline dark:text-amber-400">
+              Buka Arena Latihan <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </button>
         </div>
       </section>
 

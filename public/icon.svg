@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0F766E"/>
+  <rect x="40" y="40" width="432" height="432" rx="84" fill="none" stroke="#F59E0B" stroke-width="10" stroke-opacity="0.45"/>
+  <path d="M136 168c0-18 14-32 32-32h72c22 0 40 18 40 40v196c0-14-14-26-32-26h-80c-18 0-32-14-32-32V168z" fill="#FAF7F2"/>
+  <path d="M376 168c0-18-14-32-32-32h-72c-22 0-40 18-40 40v196c0-14 14-26 32-26h80c18 0 32-14 32-32V168z" fill="#FEF3C7"/>
+  <line x1="256" y1="168" x2="256" y2="372" stroke="#0F766E" stroke-width="10" stroke-linecap="round"/>
+  <text x="256" y="446" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="800" fill="#FAF7F2">TALKHIS</text>
+</svg>

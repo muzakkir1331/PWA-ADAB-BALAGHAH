@@ -11,10 +11,13 @@ import {
   Lightbulb,
   Volume2,
   EyeOff,
+  StickyNote,
 } from 'lucide-react'
 import type { Chapter, LanguageMode, SyllabusModule, VakTab } from '../../types/syllabus'
+import type { LearningStyle, LeitnerCardState } from '../../hooks/useProgress'
 import { getChapterFlashcards, getChapterMindMaps } from '../../data'
 import { MindMapInteractive } from '../Visual/MindMapInteractive'
+import { ColorCodedBreakdown } from '../Visual/ColorCodedBreakdown'
 import { NususViewer } from '../Visual/NususViewer'
 import { AudioStudyBar } from '../Audio/AudioStudyBar'
 import { FlashcardDeck } from '../Kinesthetic/FlashcardDeck'
@@ -24,14 +27,18 @@ import type { SpeechItem } from '../../hooks/useSpeech'
 interface ChapterViewProps {
   chapter: Chapter
   module: SyllabusModule
+  learningStyle: LearningStyle
   isCompleted: boolean
   isBookmarked: boolean
   masteredFlashcards: string[]
+  flashcardBoxes: Record<string, LeitnerCardState>
+  chapterNote: string
   bestQuizScore?: { score: number; total: number }
   onToggleComplete: () => void
   onToggleBookmark: () => void
   onToggleFlashcardMastered: (cardId: string, mastered: boolean) => void
   onRecordQuizScore: (chapterId: string, score: number, total: number) => void
+  onChangeNote: (note: string) => void
   onNavigateChapter: (chapterId: string) => void
   prevChapter?: Chapter
   nextChapter?: Chapter
@@ -51,23 +58,33 @@ interface ChapterViewProps {
   }
 }
 
+function getDefaultTabForStyle(style: LearningStyle): VakTab {
+  if (style === 'audio') return 'audio'
+  if (style === 'kinesthetic') return 'flashcards'
+  return 'visual'
+}
+
 export function ChapterView({
   chapter,
   module,
+  learningStyle,
   isCompleted,
   isBookmarked,
   masteredFlashcards,
+  flashcardBoxes,
+  chapterNote,
   bestQuizScore,
   onToggleComplete,
   onToggleBookmark,
   onToggleFlashcardMastered,
   onRecordQuizScore,
+  onChangeNote,
   onNavigateChapter,
   prevChapter,
   nextChapter,
   speech,
 }: ChapterViewProps) {
-  const [activeTab, setActiveTab] = useState<VakTab>('visual')
+  const [activeTab, setActiveTab] = useState<VakTab>(() => getDefaultTabForStyle(learningStyle))
   const [languageMode, setLanguageMode] = useState<LanguageMode>('both')
   const [clozeMode, setClozeMode] = useState(false)
   const [revealedCells, setRevealedCells] = useState<Record<string, boolean>>({})
@@ -76,12 +93,12 @@ export function ChapterView({
   const chapterFlashcards = useMemo(() => getChapterFlashcards(chapter), [chapter])
 
   useEffect(() => {
-    setActiveTab('visual')
+    setActiveTab(getDefaultTabForStyle(learningStyle))
     setClozeMode(false)
     setRevealedCells({})
     speech.stop()
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [chapter.id])
+  }, [chapter.id, learningStyle])
 
   const toggleCellReveal = (key: string) => {
     setRevealedCells((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -241,6 +258,9 @@ export function ChapterView({
               activeAudioId={speech.activeId}
             />
           ))}
+
+          {/* Interactive Color-Coded Rukun Breakdown (renders automatically for matching Balaghah chapters) */}
+          <ColorCodedBreakdown chapterId={chapter.id} onSpeak={speech.speak} />
 
           {/* Nusus Viewer (for the 6 Nusus chapters containing 24 texts) */}
           {chapter.nususList && chapter.nususList.length > 0 && (
@@ -518,6 +538,7 @@ export function ChapterView({
         <FlashcardDeck
           cards={chapterFlashcards}
           masteredIds={masteredFlashcards}
+          flashcardBoxes={flashcardBoxes}
           onToggleMastered={onToggleFlashcardMastered}
           onSpeak={speech.speak}
           accentBgClass={module.accentBgClass}
@@ -538,6 +559,34 @@ export function ChapterView({
           accentSoftBgClass={module.accentSoftBgClass}
         />
       )}
+
+      {/* Personal Notes & Mnemonics (Kinesthetic / Self-Study) */}
+      <section
+        aria-label="Nota Conteng dan Mnemonik Peribadi"
+        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <StickyNote className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <h2 className="text-xs font-extrabold tracking-wide text-[var(--text-primary)] uppercase">
+              Nota Conteng &amp; Mnemonik Peribadi
+            </h2>
+          </div>
+          <span className="text-[11px] font-medium text-[var(--text-muted)]">
+            {chapterNote.trim().length > 0
+              ? `Disimpan automatik (${chapterNote.length} aksara)`
+              : 'Disimpan secara automatik di peranti anda'}
+          </span>
+        </div>
+        <textarea
+          value={chapterNote}
+          onChange={(e) => onChangeNote(e.target.value)}
+          rows={3}
+          placeholder="Tulis akronim hafalan, kata kunci syawahid, atau peringatan peperiksaan anda bagi bab ini..."
+          aria-label="Ruangan nota conteng dan mnemonik peribadi bagi bab ini"
+          className="mt-3 w-full resize-y rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-teal-600 focus:outline-none"
+        />
+      </section>
 
       {/* Prev / Next Chapter Footer Navigation */}
       <nav

@@ -14,9 +14,15 @@ export function useSpeech() {
   const [isPaused, setIsPaused] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [rate, setRate] = useState<number>(1)
+  const [loop, setLoop] = useState<boolean>(false)
   const [sequenceIndex, setSequenceIndex] = useState<number>(-1)
   const sequenceRef = useRef<SpeechItem[]>([])
   const cancelledRef = useRef(false)
+  const loopRef = useRef(false)
+
+  useEffect(() => {
+    loopRef.current = loop
+  }, [loop])
 
   useEffect(() => {
     if (!isSupported) return
@@ -103,14 +109,27 @@ export function useSpeech() {
 
   const playSequenceItem = useCallback(
     (index: number, items: SpeechItem[]) => {
-      if (!isSupported || cancelledRef.current || index >= items.length) {
+      if (!isSupported || cancelledRef.current || items.length === 0) {
         setIsSpeaking(false)
         setIsPaused(false)
         setActiveId(null)
         setSequenceIndex(-1)
         return
       }
-      const item = items[index]
+      let targetIdx = index
+      if (targetIdx >= items.length) {
+        if (loopRef.current) {
+          targetIdx = 0
+        } else {
+          setIsSpeaking(false)
+          setIsPaused(false)
+          setActiveId(null)
+          setSequenceIndex(-1)
+          return
+        }
+      }
+
+      const item = items[targetIdx]
       const cleanText = item.text.replace(/[۞*]/g, '، ').replace(/\s+/g, ' ').trim()
       const utterance = new SpeechSynthesisUtterance(cleanText)
       utterance.lang = item.lang === 'ar' ? 'ar-SA' : 'ms-MY'
@@ -122,16 +141,16 @@ export function useSpeech() {
         setIsSpeaking(true)
         setIsPaused(false)
         setActiveId(item.id)
-        setSequenceIndex(index)
+        setSequenceIndex(targetIdx)
       }
       utterance.onend = () => {
         if (!cancelledRef.current) {
-          playSequenceItem(index + 1, items)
+          playSequenceItem(targetIdx + 1, items)
         }
       }
       utterance.onerror = () => {
         if (!cancelledRef.current) {
-          playSequenceItem(index + 1, items)
+          playSequenceItem(targetIdx + 1, items)
         }
       }
 
@@ -170,6 +189,8 @@ export function useSpeech() {
     activeId,
     rate,
     setRate,
+    loop,
+    setLoop,
     sequenceIndex,
     speak,
     speakSequence,
