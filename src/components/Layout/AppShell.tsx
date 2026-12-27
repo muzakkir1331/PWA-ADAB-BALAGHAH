@@ -15,11 +15,20 @@ import {
   Layers,
   Download,
   WifiOff,
+  Trophy,
+  User,
+  Cloud,
 } from 'lucide-react'
 import { ALL_MODULES } from '../../data'
-import type { ArabicScale, UserProgress } from '../../hooks/useProgress'
+import type { ArabicScale, SyncStatus, UserProgress } from '../../hooks/useProgress'
 
-export type AppView = 'home' | 'visual-lab' | 'audio-lab' | 'kinesthetic-lab' | 'chapter'
+export type AppView =
+  | 'home'
+  | 'visual-lab'
+  | 'audio-lab'
+  | 'kinesthetic-lab'
+  | 'leaderboard'
+  | 'chapter'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -30,9 +39,12 @@ interface AppShellProps {
   activeView: AppView
   activeChapterId: string | null
   progress: UserProgress
+  userDisplayName: string | null
+  syncStatus: SyncStatus
   onSelectView: (view: Exclude<AppView, 'chapter'>) => void
   onSelectChapter: (chapterId: string) => void
   onOpenSearch: () => void
+  onOpenAuth: () => void
   onToggleTheme: () => void
   onSetArabicScale: (scale: ArabicScale) => void
   children: ReactNode
@@ -42,9 +54,12 @@ export function AppShell({
   activeView,
   activeChapterId,
   progress,
+  userDisplayName,
+  syncStatus,
   onSelectView,
   onSelectChapter,
   onOpenSearch,
+  onOpenAuth,
   onToggleTheme,
   onSetArabicScale,
   children,
@@ -114,6 +129,22 @@ export function AppShell({
         >
           <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
           Halaman Utama (4 Modul)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSelectView('leaderboard')
+            if (closeAfterSelect) setMobileMenuOpen(false)
+          }}
+          className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
+            activeView === 'leaderboard'
+              ? 'bg-amber-600 text-white shadow-xs'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Papan Pendahulu (Live)
         </button>
 
         <p className="px-3 pt-2 text-[11px] font-extrabold tracking-wide text-[var(--text-muted)] uppercase">
@@ -350,6 +381,39 @@ export function AppShell({
                 <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
               ) : (
                 <Moon className="h-4 w-4 text-stone-700" aria-hidden="true" />
+              )}
+            </button>
+
+            {/* Student Account & Cloud Sync Button */}
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              aria-label={userDisplayName ? `Akaun ${userDisplayName}` : 'Log Masuk Akaun Pelajar'}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                userDisplayName
+                  ? 'border-teal-600/50 bg-teal-50 text-teal-900 hover:bg-teal-100 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-200'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+              }`}
+            >
+              {userDisplayName ? (
+                <>
+                  <Cloud
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      syncStatus === 'syncing'
+                        ? 'animate-pulse text-amber-600'
+                        : syncStatus === 'synced'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-[var(--text-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden max-w-[96px] truncate sm:inline">{userDisplayName}</span>
+                </>
+              ) : (
+                <>
+                  <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Log Masuk</span>
+                </>
               )}
             </button>
           </div>

@@ -9,16 +9,18 @@ import {
   ChevronRight,
   ScrollText,
   Sparkles,
+  Trophy,
 } from 'lucide-react'
 import { ALL_MODULES, ALL_CHAPTERS, getChapterById } from '../../data'
 import type { LearningStyle, UserProgress } from '../../hooks/useProgress'
 
 interface DashboardViewProps {
   progress: UserProgress
+  totalPoints: number
   onSelectChapter: (chapterId: string) => void
   onOpenSearch: () => void
   onSetLearningStyle: (style: LearningStyle) => void
-  onOpenLab: (lab: 'visual-lab' | 'audio-lab' | 'kinesthetic-lab') => void
+  onOpenLab: (lab: 'visual-lab' | 'audio-lab' | 'kinesthetic-lab' | 'leaderboard') => void
 }
 
 const LEARNING_STYLES: { id: LearningStyle; label: string; desc: string }[] = [
@@ -30,6 +32,7 @@ const LEARNING_STYLES: { id: LearningStyle; label: string; desc: string }[] = [
 
 export function DashboardView({
   progress,
+  totalPoints,
   onSelectChapter,
   onOpenSearch,
   onSetLearningStyle,
@@ -137,13 +140,23 @@ export function DashboardView({
                 </dd>
               </div>
             </dl>
-            <button
-              type="button"
-              onClick={onOpenSearch}
-              className="mt-4 w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
-            >
-              Cari Istilah / Tokoh / Nusus Pantas
-            </button>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              <button
+                type="button"
+                onClick={() => onOpenLab('leaderboard')}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-amber-700"
+              >
+                <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                Papan Pendahulu ({totalPoints} Mata)
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                className="w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+              >
+                Cari Istilah / Tokoh / Nusus Pantas
+              </button>
+            </div>
           </div>
         </div>
       </section>

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { ALL_CHAPTERS, getChapterById } from './data'
+import { useAuth } from './hooks/useAuth'
 import { useProgress } from './hooks/useProgress'
 import { useSpeech } from './hooks/useSpeech'
 import { AppShell, type AppView } from './components/Layout/AppShell'
@@ -8,15 +9,22 @@ import { ChapterView } from './components/Chapter/ChapterView'
 import { VisualLabView } from './components/Visual/VisualLabView'
 import { AudioLabView } from './components/Audio/AudioLabView'
 import { KinestheticLabView } from './components/Kinesthetic/KinestheticLabView'
+import { LeaderboardView } from './components/Leaderboard/LeaderboardView'
+import { AuthModal } from './components/Auth/AuthModal'
 import { GlobalSearchModal } from './components/Search/GlobalSearchModal'
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home')
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+
+  const auth = useAuth()
 
   const {
     progress,
+    metrics,
+    syncStatus,
     toggleChapterComplete,
     toggleBookmark,
     toggleFlashcardMastered,
@@ -25,7 +33,7 @@ export default function App() {
     setLearningStyle,
     toggleTheme,
     setArabicScale,
-  } = useProgress()
+  } = useProgress(auth.user?.id ?? null)
 
   const speech = useSpeech()
 
@@ -55,15 +63,22 @@ export default function App() {
     setActiveView('chapter')
   }
 
+  const userDisplayName =
+    auth.profile?.display_name ??
+    (auth.user?.email ? auth.user.email.split('@')[0] : null)
+
   return (
     <>
       <AppShell
         activeView={activeView}
         activeChapterId={activeChapterId}
         progress={progress}
+        userDisplayName={userDisplayName}
+        syncStatus={syncStatus}
         onSelectView={handleSelectView}
         onSelectChapter={handleSelectChapter}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenAuth={() => setAuthOpen(true)}
         onToggleTheme={toggleTheme}
         onSetArabicScale={setArabicScale}
       >
@@ -94,9 +109,16 @@ export default function App() {
           <AudioLabView speech={speech} />
         ) : activeView === 'kinesthetic-lab' ? (
           <KinestheticLabView onSelectChapter={handleSelectChapter} onSpeak={speech.speak} />
+        ) : activeView === 'leaderboard' ? (
+          <LeaderboardView
+            currentUserId={auth.user?.id ?? null}
+            currentMetrics={metrics}
+            onOpenAuth={() => setAuthOpen(true)}
+          />
         ) : (
           <DashboardView
             progress={progress}
+            totalPoints={metrics.totalPoints}
             onSelectChapter={handleSelectChapter}
             onOpenSearch={() => setSearchOpen(true)}
             onSetLearningStyle={setLearningStyle}
@@ -104,6 +126,20 @@ export default function App() {
           />
         )}
       </AppShell>
+
+      <AuthModal
+        isOpen={authOpen}
+        onClose={() => setAuthOpen(false)}
+        isConfigured={auth.isConfigured}
+        user={auth.user}
+        profile={auth.profile}
+        syncStatus={syncStatus}
+        metrics={metrics}
+        onSignIn={auth.signIn}
+        onSignUp={auth.signUp}
+        onUpdateProfile={auth.updateProfile}
+        onSignOut={auth.signOut}
+      />
 
       <GlobalSearchModal
         isOpen={searchOpen}
